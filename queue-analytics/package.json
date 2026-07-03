@@ -1,0 +1,16 @@
+{
+  "name": "queue-live-analytics",
+  "version": "1.0.0",
+  "description": "Live analytics dashboard for ctspanel.rasana.ir call queues — tracks waiting callers by city/service/queue in real time.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "find-selectors": "node src/inspect.js"
+  },
+  "dependencies": {
+    "playwright": "^1.47.0",
+    "express": "^4.19.2",
+    "ws": "^8.18.0",
+    "dotenv": "^16.4.5"
+  }
+}

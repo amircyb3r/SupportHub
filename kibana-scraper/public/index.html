@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>داشبورد CTS شاتل</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/Vazirmatn-font-face.css" rel="stylesheet">
+<style>
+  :root {
+    --bg-0: #0a0e1a;
+    --bg-1: #111827;
+    --bg-2: #1a2236;
+    --border: #26324a;
+    --text-1: #eef1f8;
+    --text-2: #9aa5bd;
+    --accent: #6d8dff;
+    --accent-2: #35d0ba;
+    --danger: #ff5c7a;
+    --warn: #ffb454;
+    --ok: #35d0ba;
+    --radius: 16px;
+    --shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: radial-gradient(1200px 600px at 10% -10%, #16203a 0%, var(--bg-0) 55%),
+                radial-gradient(900px 500px at 100% 0%, #1c1440 0%, var(--bg-0) 60%),
+                var(--bg-0);
+    color: var(--text-1);
+    font-family: 'Vazirmatn', system-ui, sans-serif;
+    min-height: 100vh;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(17,24,39,0.6);
+    backdrop-filter: blur(10px);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand .logo {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display:flex;align-items:center;justify-content:center;font-weight:800;color:#0a0e1a;
+    box-shadow: 0 4px 14px rgba(109,141,255,.4);
+  }
+  .brand h1 { font-size: 18px; margin: 0; font-weight: 700; }
+  .brand span { font-size: 12px; color: var(--text-2); }
+  .status-pill {
+    display:flex; align-items:center; gap:8px;
+    padding: 8px 14px; border-radius: 999px;
+    background: var(--bg-2); border:1px solid var(--border);
+    font-size: 13px; color: var(--text-2);
+  }
+  .dot { width:9px; height:9px; border-radius:50%; background: var(--text-2); transition: all .3s; }
+  .dot.live { background: var(--ok); box-shadow: 0 0 0 4px rgba(53,208,186,.15); animation: pulse 2s infinite; }
+  .dot.err { background: var(--danger); box-shadow: 0 0 0 4px rgba(255,92,122,.15); }
+  .dot.wait { background: var(--warn); }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(53,208,186,.35);} 70%{box-shadow:0 0 0 8px rgba(53,208,186,0);} 100%{box-shadow:0 0 0 0 rgba(53,208,186,0);} }
+
+  .container { max-width: 1500px; margin: 0 auto; padding: 26px; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 26px;
+  }
+  .stat-card {
+    background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content:''; position:absolute; inset:0; opacity:.06;
+    background: radial-gradient(circle at 100% 0%, var(--accent), transparent 60%);
+  }
+  .stat-card .label { color: var(--text-2); font-size: 13px; margin-bottom: 8px; }
+  .stat-card .value { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; }
+  .stat-card .value.accent { color: var(--accent-2); }
+
+  .panels-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 18px;
+  }
+  .panel {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    min-height: 320px;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel h3 {
+    margin: 0 0 14px 0; font-size: 15px; font-weight: 700; color: var(--text-1);
+    display:flex; align-items:center; gap:8px;
+  }
+  .panel h3::before { content:''; width:6px; height:6px; border-radius:50%; background: var(--accent); }
+  .panel .chart-wrap { position: relative; flex: 1; min-height: 240px; }
+  .panel.empty { align-items:center; justify-content:center; color: var(--text-2); font-size: 13px; }
+
+  .error-banner {
+    background: rgba(255,92,122,0.1);
+    border: 1px solid rgba(255,92,122,0.3);
+    color: #ffb3c1;
+    padding: 14px 18px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    display: none;
+  }
+  .error-banner.show { display: block; }
+
+  .footer-note { text-align:center; color: var(--text-2); font-size: 12px; margin-top: 30px; padding-bottom: 20px; }
+
+  @media (max-width: 640px) {
+    .topbar { padding: 14px 16px; }
+    .container { padding: 16px; }
+    .brand h1 { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="logo">C</div>
+    <div>
+      <h1>داشبورد CTS شاتل</h1>
+      <span>آمار زنده مرکز تماس</span>
+    </div>
+  </div>
+  <div class="status-pill" id="statusPill">
+    <span class="dot wait" id="statusDot"></span>
+    <span id="statusText">در حال اتصال...</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="error-banner" id="errorBanner"></div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="label">کل تماس‌ها</div>
+      <div class="value accent" id="totalCalls">--</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">سرویس‌های فعال</div>
+      <div class="value" id="activeServices">--</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">استان‌های فعال</div>
+      <div class="value" id="activeProvinces">--</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">شهرهای فعال</div>
+      <div class="value" id="activeCities">--</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">آخرین بروزرسانی</div>
+      <div class="value" style="font-size:18px" id="lastUpdate">--</div>
+    </div>
+  </div>
+
+  <div class="panels-grid" id="panelsGrid">
+    <!-- پنل‌های نمودار به‌صورت داینامیک اینجا ساخته می‌شوند -->
+  </div>
+
+  <div class="footer-note">Shatel Support Hub · بروزرسانی خودکار از طریق WebSocket</div>
+</div>
+
+<script>
+const CHART_COLORS = ['#6d8dff','#35d0ba','#ffb454','#ff5c7a','#a78bfa','#4ade80','#f472b6','#60a5fa','#facc15','#fb923c'];
+
+const panelDefs = [
+  { key: 'topLXS', title: 'TOP LXS (سرویس‌ها)', type: 'doughnut' },
+  { key: 'topCRMStates', title: 'وضعیت‌های CRM', type: 'doughnut' },
+  { key: 'tehranTopCalls', title: 'برترین تماس‌های تهران', type: 'doughnut' },
+  { key: 'provinceTopCalls', title: 'برترین تماس‌های استانی', type: 'doughnut' },
+  { key: 'byProvince', title: 'توزیع کشوری بر اساس استان', type: 'doughnut' },
+  { key: 'ctsDistribution', title: 'توزیع CTS', type: 'bar' },
+];
+
+const charts = {};
+const grid = document.getElementById('panelsGrid');
+
+function ensurePanel(def) {
+  if (document.getElementById('panel-' + def.key)) return;
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+  panel.id = 'panel-' + def.key;
+  panel.innerHTML = `<h3>${def.title}</h3><div class="chart-wrap"><canvas id="chart-${def.key}"></canvas></div>`;
+  grid.appendChild(panel);
+
+  const ctx = document.getElementById('chart-' + def.key).getContext('2d');
+  charts[def.key] = new Chart(ctx, {
+    type: def.type,
+    data: { labels: [], datasets: [{ data: [], backgroundColor: CHART_COLORS, borderWidth: 0, borderRadius: def.type === 'bar' ? 6 : 0 }] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: def.type === 'bar' ? 'top' : 'right',
+          labels: { color: '#9aa5bd', boxWidth: 10, font: { size: 11 } }
+        },
+        tooltip: { rtl: true }
+      },
+      scales: def.type === 'bar' ? {
+        x: { ticks: { color: '#9aa5bd' }, grid: { color: '#26324a' } },
+        y: { ticks: { color: '#9aa5bd' }, grid: { color: '#26324a' } }
+      } : {}
+    }
+  });
+}
+
+panelDefs.forEach(ensurePanel);
+
+function updatePanel(key, dataObj) {
+  const chart = charts[key];
+  if (!chart) return;
+  const entries = Object.entries(dataObj || {}).sort((a,b) => b[1]-a[1]).slice(0, 10);
+  const panelEl = document.getElementById('panel-' + key);
+  if (entries.length === 0) {
+    chart.data.labels = [];
+    chart.data.datasets[0].data = [];
+    chart.update('none');
+    if (!panelEl.querySelector('.empty-msg')) {
+      const msg = document.createElement('div');
+      msg.className = 'empty-msg';
+      msg.style.cssText = 'color:#9aa5bd;font-size:13px;text-align:center;margin-top:20px;';
+      msg.textContent = 'داده‌ای موجود نیست';
+      panelEl.querySelector('.chart-wrap').appendChild(msg);
+    }
+    return;
+  }
+  const existingMsg = panelEl.querySelector('.empty-msg');
+  if (existingMsg) existingMsg.remove();
+
+  chart.data.labels = entries.map(e => e[0]);
+  chart.data.datasets[0].data = entries.map(e => e[1]);
+  chart.update();
+}
+
+function setStatus(state, text) {
+  const dot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  dot.className = 'dot ' + state;
+  statusText.textContent = text;
+}
+
+function showError(msg) {
+  const banner = document.getElementById('errorBanner');
+  if (!msg) { banner.classList.remove('show'); return; }
+  banner.textContent = '⚠️ ' + msg;
+  banner.classList.add('show');
+}
+
+function formatTime(iso) {
+  if (!iso) return '--';
+  const d = new Date(iso);
+  return d.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function render(snapshot) {
+  if (!snapshot) return;
+  const stats = snapshot.stats || {};
+
+  document.getElementById('totalCalls').textContent = stats.totalWaiting ?? 0;
+  document.getElementById('activeServices').textContent = Object.keys(stats.byService || {}).length;
+  document.getElementById('activeProvinces').textContent = Object.keys(stats.byProvince || {}).length;
+  document.getElementById('activeCities').textContent = Object.keys(stats.byCity || {}).length;
+  document.getElementById('lastUpdate').textContent = formatTime(snapshot.updatedAt);
+
+  panelDefs.forEach(def => updatePanel(def.key, stats[def.key]));
+
+  if (snapshot.error) {
+    showError(snapshot.error);
+    setStatus('err', 'خطا در دریافت داده');
+  } else if (snapshot.connecting) {
+    setStatus('wait', 'در حال اتصال...');
+  } else {
+    showError(null);
+    setStatus('live', 'زنده · متصل');
+  }
+}
+
+let ws;
+let reconnectDelay = 1000;
+
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}`);
+
+  ws.onopen = () => {
+    reconnectDelay = 1000;
+    setStatus('wait', 'در حال دریافت داده...');
+  };
+
+  ws.onmessage = (event) => {
+    try {
+      const snapshot = JSON.parse(event.data);
+      render(snapshot);
+    } catch (e) {
+      console.error('خطا در پردازش پیام:', e);
+    }
+  };
+
+  ws.onclose = () => {
+    setStatus('err', 'اتصال قطع شد، تلاش مجدد...');
+    setTimeout(connect, reconnectDelay);
+    reconnectDelay = Math.min(reconnectDelay * 1.5, 15000);
+  };
+
+  ws.onerror = () => {
+    ws.close();
+  };
+}
+
+async function fetchInitial() {
+  try {
+    const res = await fetch('/api/snapshot');
+    const data = await res.json();
+    render(data);
+  } catch (e) {
+    console.error('خطا در دریافت اسنپ‌شات اولیه:', e);
+  }
+}
+
+fetchInitial();
+connect();
+</script>
+</body>
+</html>

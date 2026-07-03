@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>استعلام مشکلات مراکز مخابراتی</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* ===== RESET & VARIABLES ===== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --blue: #0057B8;
+      --blue-light: #4DA3FF;
+      --orange: #FF7A00;
+      --card-bg: rgba(255, 255, 255, 0.88);
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.10);
+      --radius: 24px;
+      --text: #1e293b;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --ok: #16a34a;
+      --font: 'Segoe UI', Tahoma, Arial, sans-serif;
+    }
+
+    body {
+      font-family: var(--font);
+      background: #f1f5f9;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ===== BACKGROUND ===== */
+    .bg-animated {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 0;
+      background: linear-gradient(135deg, #FFFFFF 0%, #80B5E0 30%, #0057B8 60%, #FF7A00 85%, #FFB347 100%);
+      overflow: hidden;
+    }
+
+    .bg-animated .star {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.6);
+      animation: twinkle var(--dur) ease-in-out infinite;
+    }
+
+    .bg-animated .emoji-fly {
+      position: absolute;
+      font-size: 28px;
+      opacity: 0.5;
+      animation-duration: 8s;
+      animation-iteration-count: infinite;
+      animation-timing-function: linear;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.1; transform: scale(0.8); }
+      50% { opacity: 0.8; transform: scale(1.2); }
+    }
+
+    @keyframes flyRight {
+      0% { transform: translateX(0) translateY(0); opacity: 0.5; }
+      100% { transform: translateX(200px) translateY(-35px); opacity: 0; }
+    }
+    @keyframes flyLeft {
+      0% { transform: translateX(0) translateY(0); opacity: 0.5; }
+      100% { transform: translateX(-200px) translateY(30px); opacity: 0; }
+    }
+    @keyframes flyUp {
+      0% { transform: translateX(0) translateY(0); opacity: 0.5; }
+      100% { transform: translateX(30px) translateY(-160px); opacity: 0; }
+    }
+    @keyframes flyDown {
+      0% { transform: translateX(0) translateY(0); opacity: 0.5; }
+      100% { transform: translateX(-30px) translateY(160px); opacity: 0; }
+    }
+
+    /* ===== LAYOUT ===== */
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+
+    /* ===== HEADER ===== */
+    .header {
+      background: linear-gradient(135deg, var(--blue), var(--blue-light), var(--orange));
+      padding: 20px 28px;
+      border-radius: var(--radius);
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 8px 24px rgba(0, 87, 184, 0.25);
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .header .logo {
+      font-size: 32px;
+      background: rgba(255, 255, 255, 0.15);
+      padding: 10px;
+      border-radius: 16px;
+      backdrop-filter: blur(4px);
+      line-height: 1;
+    }
+
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .header .ver {
+      margin-right: auto;
+      font-size: 13px;
+      opacity: 0.8;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 4px 14px;
+      border-radius: 30px;
+      backdrop-filter: blur(4px);
+    }
+
+    /* ===== CARDS ===== */
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px 28px;
+      margin-bottom: 24px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--blue);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid rgba(0, 87, 184, 0.15);
+    }
+
+    /* ===== FORM ===== */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px 24px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-group label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .form-group input,
+    .form-group select {
+      padding: 12px 16px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      font-size: 14px;
+      font-family: inherit;
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(4px);
+      transition: all 0.2s;
+      outline: none;
+      color: var(--text);
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: var(--blue);
+      background: white;
+      box-shadow: 0 0 0 4px rgba(0, 87, 184, 0.12);
+    }
+
+    .city-hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 32px;
+      border: none;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--blue);
+      color: white;
+      width: 100%;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #004a9e;
+      transform: scale(1.01);
+      box-shadow: 0 6px 20px rgba(0, 87, 184, 0.3);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn .spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ===== PROGRESS BAR (loading) ===== */
+    .progress-bar {
+      display: none;
+      height: 4px;
+      background: rgba(0, 87, 184, 0.15);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+    .progress-bar .fill {
+      height: 100%;
+      width: 0;
+      background: var(--blue);
+      animation: prog 1.8s ease-in-out infinite;
+    }
+    @keyframes prog {
+      0% { width: 0%; margin-right: 100%; }
+      50% { width: 60%; margin-right: 0; }
+      100% { width: 0%; margin-right: 100%; }
+    }
+
+    /* ===== ALERT ===== */
+    .alert {
+      display: none;
+      padding: 14px 20px;
+      border-radius: 14px;
+      font-size: 14px;
+      margin-top: 16px;
+      background: #fef2f2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    /* ===== RESULT HEADER ===== */
+    .result-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      margin-bottom: 20px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 18px;
+      border-radius: 30px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+    }
+
+    .badge-blue {
+      background: #dbeafe;
+      color: #1d4ed8;
+      border-color: #93c5fd;
+    }
+
+    /* ===== STATUS BANNER ===== */
+    .status-banner {
+      border-radius: 16px;
+      padding: 20px 28px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      border: 2px solid;
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(4px);
+    }
+
+    .status-banner .s-icon {
+      font-size: 48px;
+      line-height: 1;
+    }
+
+    .status-banner .s-info {
+      flex: 1;
+    }
+
+    .status-banner .s-label {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
+    .status-banner .s-detail {
+      font-size: 14px;
+      opacity: 0.8;
+      line-height: 1.6;
+    }
+
+    .status-ok {
+      border-color: #86efac;
+      color: #15803d;
+      background: #f0fdf4;
+    }
+
+    .status-problem {
+      border-color: #fcd34d;
+      color: #92400e;
+      background: #fffbeb;
+    }
+
+    .status-cut {
+      border-color: #fca5a5;
+      color: #991b1b;
+      background: #fef2f2;
+    }
+
+    .status-cut .s-icon {
+      animation: pulse-red 1.4s ease-in-out infinite;
+    }
+
+    .status-unknown {
+      border-color: #cbd5e1;
+      color: #475569;
+      background: #f8fafc;
+    }
+
+    @keyframes pulse-red {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* ===== STATS ===== */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .stat-box {
+      border-radius: 14px;
+      padding: 16px 12px;
+      text-align: center;
+      border: 1.5px solid #e2e8f0;
+      background: rgba(255, 255, 255, 0.5);
+      backdrop-filter: blur(4px);
+      transition: transform 0.15s;
+    }
+
+    .stat-box:hover {
+      transform: translateY(-2px);
+    }
+
+    .stat-box .val {
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    .stat-box .lbl {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .stat-ok {
+      border-color: #bbf7d0;
+      background: #f0fdf4;
+    }
+    .stat-ok .val {
+      color: var(--ok);
+    }
+
+    .stat-warn {
+      border-color: #fde68a;
+      background: #fffbeb;
+    }
+    .stat-warn .val {
+      color: var(--warn);
+    }
+
+    .stat-bad {
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    .stat-bad .val {
+      color: var(--danger);
+    }
+
+    .stat-neutral {
+      border-color: #e2e8f0;
+      background: #f8fafc;
+    }
+    .stat-neutral .val {
+      color: var(--muted);
+    }
+
+    /* ===== CHART ===== */
+    .chart-wrap {
+      position: relative;
+      height: 260px;
+      margin-bottom: 20px;
+    }
+
+    .no-data {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px 0;
+      font-size: 15px;
+    }
+
+    /* ===== ZABBIX ===== */
+    .zabbix-section {
+      margin-top: 8px;
+    }
+
+    .zabbix-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .zabbix-header h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .zrange-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .zrange-btn {
+      padding: 6px 16px;
+      border-radius: 30px;
+      border: 1.5px solid #e2e8f0;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      background: rgba(255, 255, 255, 0.5);
+      backdrop-filter: blur(4px);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .zrange-btn:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+      background: #eff6ff;
+    }
+
+    .zrange-btn.active {
+      background: var(--blue);
+      color: white;
+      border-color: var(--blue);
+    }
+
+    .zrange-btn:disabled {
+      cursor: not-allowed;
+    }
+
+    .zabbix-img-wrap {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1.5px solid #e2e8f0;
+      background: rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(4px);
+      min-height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .zabbix-img-wrap img {
+      width: 100%;
+      display: block;
+      border-radius: 12px;
+    }
+
+    .zabbix-img-wrap iframe {
+      width: 100%;
+      height: 340px;
+      border: none;
+      display: block;
+    }
+
+    .zabbix-no-url {
+      color: var(--muted);
+      font-size: 14px;
+      padding: 28px 20px;
+      text-align: center;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 720px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .stats-row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .header h1 {
+        font-size: 18px;
+      }
+      .status-banner {
+        flex-direction: column;
+        text-align: center;
+      }
+      .card {
+        padding: 18px 16px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .stats-row {
+        grid-template-columns: 1fr;
+      }
+      .header .ver {
+        margin-right: 0;
+        width: 100%;
+        text-align: center;
+      }
+      .zabbix-header {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .zrange-btns {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== BACKGROUND ===== -->
+  <div class="bg-animated" id="bgAnimated"></div>
+
+  <!-- ===== WRAPPER ===== -->
+  <div class="wrap">
+
+    <!-- ===== HEADER ===== -->
+    <div class="header">
+      <span class="logo">📡</span>
+      <h1>استعلام مشکلات مراکز </h1>
+      <span class="ver">NOC Dashboard v2</span>
+    </div>
+
+    <!-- ===== SEARCH CARD ===== -->
+    <div class="card">
+      <div class="card-title">
+        <span>🔍</span> اطلاعات مرکز
+      </div>
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label><span>🏢</span> نام مرکز (فارسی)</label>
+          <input id="centerName" placeholder="مثلاً محسنیان" autocomplete="off" />
+        </div>
+
+        <div class="form-group">
+          <label><span>📍</span> شهر مرکز</label>
+          <select id="citySelect">
+            <option value="">-- ابتدا نام مرکز را وارد کنید --</option>
+          </select>
+          <span class="city-hint" id="cityHint">بعد از تایپ نام مرکز، شهرها بارگذاری می‌شوند</span>
+        </div>
+
+        <div class="form-group">
+          <label><span>🏷️</span> نوع مرکز</label>
+          <select id="centerTypeSelect">
+            <option value="">-- ابتدا نام مرکز را وارد کنید --</option>
+          </select>
+          <span class="city-hint" id="centerTypeHint">بعد از تایپ نام مرکز، نوع مرکز بارگذاری می‌شود</span>
+        </div>
+
+        <div class="form-group">
+          <label><span>🔌</span> پورت مپ</label>
+          <input id="portMap" placeholder="مثلاً 2,5,28" />
+        </div>
+
+        <div class="form-group">
+          <label><span>⏱️</span> بازه زمانی</label>
+          <select id="timeRange">
+            <option value="300">۵ دقیقه اخیر</option>
+            <option value="3600">۱ ساعت اخیر</option>
+            <option value="21600">۶ ساعت اخیر</option>
+            <option value="86400" selected>۲۴ ساعت اخیر</option>
+            <option value="604800">۱ هفته اخیر</option>
+          </select>
+        </div>
+
+        <div class="form-group full">
+          <button class="btn" id="searchBtn" type="button">
+            <span>🔎</span> بررسی وضعیت
+          </button>
+          <div class="progress-bar" id="progressBar"><div class="fill"></div></div>
+          <div class="alert" id="errorBox"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===== RESULT CARD ===== -->
+    <div id="resultCard" class="card" style="display:none;">
+
+      <div class="card-title">
+        <span>📊</span> نتایج بررسی
+      </div>
+
+      <!-- Badges -->
+      <div class="result-header">
+        <span class="badge badge-blue">🌐 DNS: <b id="dnsName"></b></span>
+        <span class="badge">🔢 شاسی: <b id="chassis"></b></span>
+        <span class="badge" id="centerTypeBadge" style="display:none;">🏷️ نوع مرکز: <b id="centerTypeText"></b></span>
+        <span class="badge" id="rangeTag"></span>
+      </div>
+
+      <!-- Status Banner -->
+      <div class="status-banner" id="statusBanner">
+        <div class="s-icon" id="statusIcon">⏳</div>
+        <div class="s-info">
+          <div class="s-label" id="statusLabel">در حال پردازش...</div>
+          <div class="s-detail" id="statusDetail"></div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row" id="statsRow"></div>
+
+      <!-- Chart -->
+      <div class="chart-wrap">
+        <canvas id="lossChart"></canvas>
+        <div class="no-data" id="noDataMsg" style="display:none;">⚠️ داده‌ای برای نمایش در این بازه وجود ندارد.</div>
+      </div>
+
+      <!-- Zabbix Graph -->
+      <div class="zabbix-section">
+        <div class="zabbix-header">
+          <h4><span>🖥️</span> گراف مستقیم از Zabbix</h4>
+          <div class="zrange-btns" id="zabbixRangeBtns">
+            <button class="zrange-btn" data-sec="1800" type="button">۳۰ دقیقه</button>
+            <button class="zrange-btn" data-sec="3600" type="button">۱ ساعت</button>
+            <button class="zrange-btn" data-sec="10800" type="button">۳ ساعت</button>
+            <button class="zrange-btn active" data-sec="21600" type="button">۶ ساعت</button>
+            <button class="zrange-btn" data-sec="86400" type="button">۲۴ ساعت</button>
+            <button class="zrange-btn" data-sec="604800" type="button">۱ هفته</button>
+          </div>
+        </div>
+        <div class="zabbix-img-wrap" id="zabbixGraphWrap">
+          <div class="zabbix-no-url" id="zabbixNoUrl">گراف در دسترس نیست.</div>
+        </div>
+      </div>
+
+    </div>
+    <!-- end result card -->
+
+  </div>
+  <!-- end wrap -->
+
+  <script>
+    // ========================
+    //  SCRIPT LOGIC — REAL API
+    // ========================
+
+    let chartInst = null;
+    let _lastGraphId = null;
+    let _lastItemId = null;
+    let _lastGraphUrl = null;
+    let _activeZRange = 21600;
+    let _lastCenterName = '';
+    let _lastPortMap = '';
+    let _lastCity = '';
+    let _lastCenterType = '';
+
+    // --- wire up the search button (was missing -> button did nothing) ---
+    document.getElementById('searchBtn').addEventListener('click', doSearch);
+
+    // --- city/center-type autocomplete (real API) ---
+    let cityTimer = null;
+    document.getElementById('centerName').addEventListener('input', () => {
+      clearTimeout(cityTimer);
+      cityTimer = setTimeout(loadCitiesAndTypes, 500);
+    });
+    document.getElementById('citySelect').addEventListener('change', loadCitiesAndTypes);
+    document.getElementById('centerName').addEventListener('keypress', e => {
+      if (e.key === 'Enter') doSearch();
+    });
+    document.getElementById('portMap').addEventListener('keypress', e => {
+      if (e.key === 'Enter') doSearch();
+    });
+
+    // --- Zabbix range buttons ---
+    document.getElementById('zabbixRangeBtns').addEventListener('click', e => {
+      const btn = e.target.closest('.zrange-btn');
+      if (!btn) return;
+      if (!_lastCenterName || !_lastPortMap) return;
+      const sec = parseInt(btn.dataset.sec);
+      document.querySelectorAll('.zrange-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      _activeZRange = sec;
+      doSearchWithParams(_lastCenterName, _lastPortMap, _lastCity, _lastCenterType, sec);
+    });
+
+    // --- load cities + center types (real API) ---
+    async function loadCitiesAndTypes() {
+      const name = document.getElementById('centerName').value.trim();
+      const citySel = document.getElementById('citySelect');
+      const typeSel = document.getElementById('centerTypeSelect');
+      const cityHint = document.getElementById('cityHint');
+      const typeHint = document.getElementById('centerTypeHint');
+      const chosenCity = citySel.value;
+
+      if (name.length < 2) {
+        citySel.innerHTML = '<option value="">-- ابتدا نام مرکز را وارد کنید --</option>';
+        typeSel.innerHTML = '<option value="">-- ابتدا نام مرکز را وارد کنید --</option>';
+        return;
+      }
+      try {
+        const r = await fetch('/api/cities', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ center_name: name, city: chosenCity })
+        });
+        const d = await r.json();
+
+        if (d.cities && d.cities.length > 0) {
+          citySel.innerHTML = '<option value="">همه شهرها</option>' +
+            d.cities.map(c => `<option value="${c}" ${c === chosenCity ? 'selected' : ''}>${c}</option>`).join('');
+          cityHint.textContent = `${d.cities.length} شهر یافت شد`;
+        } else {
+          citySel.innerHTML = '<option value="">شهری یافت نشد</option>';
+          cityHint.textContent = 'مرکز پیدا نشد';
+        }
+
+        if (d.center_types && d.center_types.length > 0) {
+          const chosenType = typeSel.value;
+          typeSel.innerHTML = '<option value="">همه انواع</option>' +
+            d.center_types.map(t => `<option value="${t}" ${t === chosenType ? 'selected' : ''}>${t}</option>`).join('');
+          typeHint.textContent = `${d.center_types.length} نوع یافت شد`;
+        } else {
+          typeSel.innerHTML = '<option value="">نوعی یافت نشد</option>';
+          typeHint.textContent = 'نوع مرکز پیدا نشد';
+        }
+      } catch (e) {
+        cityHint.textContent = 'خطا در بارگذاری شهرها';
+        typeHint.textContent = 'خطا در بارگذاری نوع مرکز';
+      }
+    }
+
+    // --- main search ---
+    async function doSearch() {
+      const centerName = document.getElementById('centerName').value.trim();
+      const portMap = document.getElementById('portMap').value.trim();
+      const city = document.getElementById('citySelect').value;
+      const centerType = document.getElementById('centerTypeSelect').value;
+      const timeRange = parseInt(document.getElementById('timeRange').value);
+
+      if (!centerName || !portMap) {
+        showErr('لطفاً نام مرکز و پورت مپ را وارد کنید.');
+        return;
+      }
+
+      // sync zabbix range buttons
+      document.querySelectorAll('.zrange-btn').forEach(b => b.classList.remove('active'));
+      let bestBtn = null, bestDiff = Infinity;
+      document.querySelectorAll('.zrange-btn').forEach(b => {
+        const diff = Math.abs(parseInt(b.dataset.sec) - timeRange);
+        if (diff < bestDiff) { bestDiff = diff; bestBtn = b; }
+      });
+      if (bestBtn) bestBtn.classList.add('active');
+
+      await doSearchWithParams(centerName, portMap, city, centerType, timeRange);
+    }
+
+    async function doSearchWithParams(centerName, portMap, city, centerType, timeRange) {
+      setLoading(true);
+      hideErr();
+      document.getElementById('resultCard').style.display = 'none';
+
+      try {
+        const r = await fetch('/api/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            center_name: centerName,
+            port_map: portMap,
+            city: city,
+            center_type: centerType,
+            time_range: timeRange
+          })
+        });
+        const data = await r.json();
+        if (!r.ok) {
+          showErr(data.error || `خطای سرور (${r.status})`);
+          return;
+        }
+        _lastCenterName = centerName;
+        _lastPortMap = portMap;
+        _lastCity = city;
+        _lastCenterType = centerType;
+        renderResult(data, timeRange);
+      } catch (e) {
+        showErr('خطا در ارتباط با سرور: ' + e.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // --- render result ---
+    function renderResult(data, timeRange) {
+      const rangeText = document.getElementById('timeRange').options[
+        document.getElementById('timeRange').selectedIndex
+      ].text;
+
+      document.getElementById('dnsName').textContent = data.dns_name || '—';
+      document.getElementById('chassis').textContent = data.chassis || '—';
+      document.getElementById('rangeTag').textContent = '🕐 ' + rangeText;
+
+      const ctBadge = document.getElementById('centerTypeBadge');
+      if (data.center_type) {
+        document.getElementById('centerTypeText').textContent = data.center_type;
+        ctBadge.style.display = '';
+      } else {
+        ctBadge.style.display = 'none';
+      }
+
+      // status
+      const sr = data.status_result || {};
+      renderStatusBanner(sr);
+
+      // stats
+      const statsRow = document.getElementById('statsRow');
+      if (data.icmp_data && data.icmp_data.length && sr.stats) {
+        const s = sr.stats;
+        const avgCls = s.avg_loss >= 3 ? (s.avg_loss >= 50 ? 'stat-bad' : 'stat-warn') : 'stat-ok';
+        const maxCls = s.max_loss >= 50 ? 'stat-bad' : (s.max_loss >= 3 ? 'stat-warn' : 'stat-ok');
+        const cutCls = s.cut_pct >= 20 ? 'stat-bad' : (s.cut_pct >= 5 ? 'stat-warn' : 'stat-ok');
+
+        statsRow.innerHTML = `
+          <div class="stat-box ${avgCls}">
+            <div class="val">${s.avg_loss?.toFixed(1)}%</div>
+            <div class="lbl">میانگین Loss</div>
+          </div>
+          <div class="stat-box ${maxCls}">
+            <div class="val">${s.max_loss?.toFixed(1)}%</div>
+            <div class="lbl">بیشترین Loss</div>
+          </div>
+          <div class="stat-box ${cutCls}">
+            <div class="val">${s.cut_pct?.toFixed(0)}%</div>
+            <div class="lbl">درصد قطعی کامل</div>
+          </div>
+          <div class="stat-box stat-neutral">
+            <div class="val">${s.total_pts}</div>
+            <div class="lbl">تعداد نقاط</div>
+          </div>`;
+      } else {
+        statsRow.innerHTML = '';
+      }
+
+      // chart
+      const canvas = document.getElementById('lossChart');
+      const noDataEl = document.getElementById('noDataMsg');
+      if (chartInst) { chartInst.destroy(); chartInst = null; }
+
+      if (data.icmp_data && data.icmp_data.length > 0) {
+        noDataEl.style.display = 'none';
+        canvas.style.display = 'block';
+
+        const pts = data.icmp_data;
+        const hasLat = pts.some(d => d.latency != null);
+
+        const labels = pts.map(d => {
+          const dt = new Date(d.time * 1000);
+          if (timeRange <= 86400)
+            return dt.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+          return dt.toLocaleDateString('fa-IR', { month: '2-digit', day: '2-digit' }) +
+            ' ' + dt.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+        });
+
+        const lossVals = pts.map(d => d.loss);
+        const latVals = pts.map(d => d.latency ?? null);
+        const maxLoss = Math.max(...lossVals);
+
+        const datasets = [{
+          label: 'ICMP loss 5 min average',
+          data: lossVals,
+          borderColor: '#e53e3e',
+          backgroundColor: 'rgba(229,62,62,0.13)',
+          fill: true,
+          tension: 0.2,
+          pointRadius: 0,
+          borderWidth: 2,
+          yAxisID: 'yLoss'
+        }];
+
+        if (hasLat) {
+          datasets.push({
+            label: 'ICMP latency',
+            data: latVals,
+            borderColor: '#3182ce',
+            backgroundColor: 'transparent',
+            fill: false,
+            tension: 0.2,
+            pointRadius: 0,
+            borderWidth: 2,
+            yAxisID: 'yLat'
+          });
+        }
+
+        chartInst = new Chart(canvas, {
+          type: 'line',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                display: true,
+                labels: { font: { family: 'Tahoma', size: 12 }, boxWidth: 20 }
+              },
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    if (ctx.dataset.yAxisID === 'yLoss')
+                      return `Loss: ${ctx.parsed.y?.toFixed(1) ?? 0}%`;
+                    return `Latency: ${ctx.parsed.y?.toFixed(2) ?? 0}ms`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                ticks: { maxTicksLimit: 12, font: { size: 10 }, maxRotation: 0 }
+              },
+              yLoss: {
+                type: 'linear',
+                position: 'left',
+                beginAtZero: true,
+                max: Math.max(maxLoss * 1.2, 2),
+                ticks: { callback: v => v + '%', font: { size: 10 } },
+                grid: { color: 'rgba(0,0,0,0.06)' }
+              },
+              ...(hasLat ? {
+                yLat: {
+                  type: 'linear',
+                  position: 'right',
+                  beginAtZero: true,
+                  ticks: { callback: v => v + 'ms', font: { size: 10 } },
+                  grid: { drawOnChartArea: false }
+                }
+              } : {})
+            }
+          }
+        });
+      } else {
+        canvas.style.display = 'none';
+        noDataEl.style.display = 'block';
+      }
+
+      // store for zabbix
+      _lastGraphId = data.graph_id || null;
+      _lastItemId = data.item_id || null;
+      _lastGraphUrl = data.graph_url || null;
+      _activeZRange = timeRange;
+
+      // sync range buttons
+      const rangeBtns = document.querySelectorAll('.zrange-btn');
+      rangeBtns.forEach(b => b.classList.remove('active'));
+      let bestBtn = null, bestDiff = Infinity;
+      rangeBtns.forEach(b => {
+        const diff = Math.abs(parseInt(b.dataset.sec) - timeRange);
+        if (diff < bestDiff) { bestDiff = diff; bestBtn = b; }
+      });
+      if (bestBtn) bestBtn.classList.add('active');
+
+      if (data.graph_image) {
+        document.getElementById('zabbixGraphWrap').innerHTML =
+          `<img src="${data.graph_image}" alt="گراف Zabbix">`;
+      } else {
+        loadZabbixGraph(timeRange);
+      }
+
+      document.getElementById('resultCard').style.display = 'block';
+      document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // --- status banner ---
+    function renderStatusBanner(sr) {
+      const banner = document.getElementById('statusBanner');
+      const icon = document.getElementById('statusIcon');
+      const label = document.getElementById('statusLabel');
+      const detail = document.getElementById('statusDetail');
+
+      banner.className = 'status-banner';
+
+      const map = {
+        ok: { cls: 'status-ok', emoji: '✅', fallback: 'شرایط مرکز سالم' },
+        problem: { cls: 'status-problem', emoji: '⚠️', fallback: 'مرکز دارای مشکل می‌باشد' },
+        cut: { cls: 'status-cut', emoji: '🔴', fallback: 'مرکز قطع می‌باشد' },
+        unknown: { cls: 'status-unknown', emoji: 'ℹ️', fallback: 'وضعیت نامشخص' },
+      };
+
+      const m = map[sr.status] || map.unknown;
+      banner.classList.add(m.cls);
+      icon.textContent = m.emoji;
+      label.textContent = sr.label || m.fallback;
+      detail.textContent = sr.detail || '';
+    }
+
+    // --- load zabbix graph ---
+    function loadZabbixGraph(sec) {
+      const wrap = document.getElementById('zabbixGraphWrap');
+      if (!_lastGraphId && !_lastItemId) {
+        if (_lastGraphUrl) {
+          wrap.innerHTML = `<iframe src="${_lastGraphUrl}"></iframe>`;
+        } else {
+          wrap.innerHTML = `<div class="zabbix-no-url">گراف Zabbix در دسترس نیست.</div>`;
+        }
+        return;
+      }
+
+      wrap.innerHTML = `<div class="zabbix-no-url">⏳ در حال بارگذاری گراف (${fmtRange(sec)})...</div>`;
+
+      fetch('/api/graph-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ graph_id: _lastGraphId, item_id: _lastItemId, time_range: sec })
+      })
+        .then(r => r.json())
+        .then(d => {
+          if (d.graph_image) {
+            wrap.innerHTML = `<img src="${d.graph_image}" alt="گراف Zabbix">`;
+          } else if (_lastGraphUrl) {
+            wrap.innerHTML = `<iframe src="${_lastGraphUrl}"></iframe>`;
+          } else {
+            wrap.innerHTML = `<div class="zabbix-no-url">گراف Zabbix در دسترس نیست.</div>`;
+          }
+        })
+        .catch(() => {
+          wrap.innerHTML = _lastGraphUrl
+            ? `<iframe src="${_lastGraphUrl}"></iframe>`
+            : `<div class="zabbix-no-url">خطا در بارگذاری گراف.</div>`;
+        });
+    }
+
+    function fmtRange(sec) {
+      if (sec < 3600) return (sec / 60) + ' دقیقه';
+      if (sec < 86400) return (sec / 3600) + ' ساعت';
+      return (sec / 86400) + ' روز';
+    }
+
+    // --- helpers ---
+    function setLoading(on) {
+      const btn = document.getElementById('searchBtn');
+      btn.disabled = on;
+      btn.innerHTML = on
+        ? '<span class="spinner"></span> در حال بررسی...'
+        : '<span>🔎</span> بررسی وضعیت';
+      document.getElementById('progressBar').style.display = on ? 'block' : 'none';
+      document.querySelectorAll('.zrange-btn').forEach(b => {
+        b.disabled = on;
+        b.style.opacity = on ? '0.5' : '1';
+      });
+    }
+
+    function showErr(msg) {
+      const el = document.getElementById('errorBox');
+      el.textContent = '❌ ' + msg;
+      el.style.display = 'block';
+    }
+
+    function hideErr() {
+      document.getElementById('errorBox').style.display = 'none';
+    }
+
+    // ===== BACKGROUND STARS =====
+    (function addBackground() {
+      const container = document.getElementById('bgAnimated');
+      // stars
+      for (let i = 0; i < 60; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        const size = Math.random() * 3 + 1;
+        star.style.width = size + 'px';
+        star.style.height = size + 'px';
+        star.style.left = Math.random() * 100 + '%';
+        star.style.top = Math.random() * 100 + '%';
+        star.style.setProperty('--dur', (2 + Math.random() * 3) + 's');
+        star.style.animationDelay = Math.random() * 3 + 's';
+        container.appendChild(star);
+      }
+      // flying emojis
+      const emojis = ['🚀', '🛸', '📡', '⭐', '📶', '🛰️', '💫'];
+      const positions = [
+        { left: '5%', top: '15%', anim: 'flyRight 8s linear infinite' },
+        { left: '88%', top: '55%', anim: 'flyLeft 10s linear infinite' },
+        { left: '15%', top: '75%', anim: 'flyUp 9s linear infinite' },
+        { left: '75%', top: '25%', anim: 'flyDown 11s linear infinite' },
+        { left: '45%', top: '85%', anim: 'flyRight 12s linear infinite' },
+        { left: '60%', top: '10%', anim: 'flyUp 7s linear infinite' },
+        { left: '30%', top: '40%', anim: 'flyLeft 13s linear infinite' },
+        { left: '80%', top: '80%', anim: 'flyDown 8s linear infinite' },
+        { left: '50%', top: '30%', anim: 'flyRight 9s linear infinite' },
+        { left: '10%', top: '50%', anim: 'flyUp 11s linear infinite' },
+      ];
+      positions.forEach((p, idx) => {
+        const el = document.createElement('div');
+        el.className = 'emoji-fly';
+        el.textContent = emojis[idx % emojis.length];
+        el.style.left = p.left;
+        el.style.top = p.top;
+        el.style.animation = p.anim;
+        el.style.animationDelay = (idx * 0.7) + 's';
+        el.style.fontSize = (24 + Math.random() * 12) + 'px';
+        container.appendChild(el);
+      });
+    })();
+
+    console.log('✅ صفحه با API واقعی بارگذاری شد.');
+  </script>
+
+</body>
+</html>

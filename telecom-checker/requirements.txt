@@ -1,0 +1,5 @@
+flask
+flask-cors
+pyzabbix
+psycopg2-binary
+requests

@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<title>تحلیل لایو صف‌های پشتیبانی</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root{
+    --bg: #07090d;
+    --bg-panel: #11161e;
+    --bg-panel-2: #161c26;
+    --line: #232b38;
+    --text: #e7ecf3;
+    --text-dim: #8493a8;
+    --amber: #ff9f43;
+    --amber-dim: #5c4423;
+    --cyan: #34d4c8;
+    --red: #ff5d6c;
+    --green: #5fd97a;
+    --violet: #a78bfa;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:
+      radial-gradient(1100px 500px at 15% -10%, rgba(52,212,200,.08), transparent 60%),
+      radial-gradient(900px 480px at 100% 0%, rgba(167,139,250,.07), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Vazirmatn',sans-serif;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  ::selection{background:rgba(52,212,200,.28);}
+  *{scrollbar-width:thin;scrollbar-color:#2a3342 transparent;}
+
+  @keyframes pulseDot{0%{box-shadow:0 0 0 0 rgba(95,217,122,.45);}70%{box-shadow:0 0 0 8px rgba(95,217,122,0);}100%{box-shadow:0 0 0 0 rgba(95,217,122,0);}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes shimmer{0%{background-position:-200% 0;}100%{background-position:200% 0;}}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 28px;border-bottom:1px solid var(--line);
+    background:rgba(17,22,30,.7);backdrop-filter:blur(14px) saturate(140%);
+    position:sticky;top:0;z-index:10;
+  }
+  header h1{font-size:18px;font-weight:800;margin:0;letter-spacing:.2px;
+    background:linear-gradient(90deg,var(--text) 40%,var(--cyan));
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+  header .sub{color:var(--text-dim);font-size:12.5px;margin-top:3px;}
+  .status{
+    display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-dim);
+    background:var(--bg-panel-2);border:1px solid var(--line);padding:6px 12px;border-radius:20px;
+  }
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 0 4px rgba(95,217,122,.15);animation:pulseDot 2s infinite;}
+  .dot.off{background:var(--red);box-shadow:0 0 0 4px rgba(255,93,108,.15);animation:none;}
+  .mock-pill{
+    background:var(--amber-dim);color:var(--amber);border:1px solid #7a572b;
+    padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;
+  }
+
+  main{padding:24px 28px 60px;max-width:1400px;margin:0 auto;}
+
+  .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+  @media(max-width:780px){.stat-row{grid-template-columns:repeat(2,1fr);}}
+  .stat-card{
+    background:linear-gradient(160deg,var(--bg-panel),var(--bg-panel-2));
+    border:1px solid var(--line);border-radius:14px;
+    padding:18px 20px;position:relative;overflow:hidden;
+    transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+    animation:fadeUp .4s ease both;
+  }
+  .stat-card:hover{transform:translateY(-3px);border-color:#33445a;box-shadow:0 10px 26px -14px rgba(0,0,0,.6);}
+  .stat-card::after{content:'';position:absolute;inset:auto -20% -60% auto;width:120px;height:120px;
+    background:radial-gradient(circle,rgba(52,212,200,.14),transparent 70%);border-radius:50%;}
+  .stat-card .label{color:var(--text-dim);font-size:12.5px;margin-bottom:8px;}
+  .stat-card .value{font-size:30px;font-weight:800;font-family:'JetBrains Mono',monospace;}
+  .stat-card.alert .value{color:var(--amber);}
+  .stat-card.calm .value{color:var(--cyan);}
+
+  .grid{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;align-items:start;}
+  @media(max-width:980px){.grid{grid-template-columns:1fr;}}
+
+  .panel{
+    background:var(--bg-panel);border:1px solid var(--line);border-radius:14px;
+    overflow:hidden;animation:fadeUp .45s ease both;
+    transition:border-color .2s ease;
+  }
+  .panel:hover{border-color:#2b374a;}
+  .panel-head{
+    padding:14px 18px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--bg-panel-2);
+  }
+  .panel-head h2{font-size:14px;margin:0;font-weight:700;display:flex;align-items:center;gap:7px;}
+  .panel-body{padding:6px 0;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead th{
+    text-align:right;color:var(--text-dim);font-weight:600;font-size:11.5px;
+    padding:10px 18px;border-bottom:1px solid var(--line);
+  }
+  tbody td{padding:11px 18px;border-bottom:1px solid #1a212c;}
+  tbody tr{transition:background .12s ease;}
+  tbody tr:hover{background:rgba(52,212,200,.04);}
+  .phone{font-family:'JetBrains Mono',monospace;letter-spacing:.3px;direction:ltr;text-align:right;}
+  .badge{
+    display:inline-block;padding:2px 9px;border-radius:6px;font-size:11px;font-weight:600;
+    background:#1c2733;color:var(--cyan);border:1px solid #28384a;
+  }
+  .wait{font-family:'JetBrains Mono',monospace;font-weight:600;}
+  .wait.warn{color:var(--amber);}
+  .wait.danger{color:var(--red);animation:pulseDot 1.6s infinite;box-shadow:none;}
+  .bar-fill{transition:width .5s ease;}
+
+  .bar-list{padding:14px 18px;}
+  .bar-row{margin-bottom:12px;}
+  .bar-row:last-child{margin-bottom:0;}
+  .bar-row .top{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px;}
+  .bar-row .name{color:var(--text);}
+  .bar-row .count{color:var(--text-dim);font-family:'JetBrains Mono',monospace;}
+  .bar-track{height:7px;border-radius:4px;background:#1a212c;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--cyan),var(--amber));}
+
+  .empty{padding:36px 18px;text-align:center;color:var(--text-dim);font-size:13.5px;}
+
+  .toggle-group{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px;}
+  .toggle-btn{
+    border:none;background:transparent;color:var(--text-dim);font-family:'Vazirmatn',sans-serif;
+    font-size:11.5px;padding:4px 10px;border-radius:6px;cursor:pointer;
+  }
+  .toggle-btn.active{background:var(--bg-panel-2);color:var(--cyan);}
+
+  .pie-wrap{display:flex;align-items:center;gap:18px;padding:14px 18px;}
+  .pie-svg{flex-shrink:0;}
+  .pie-legend{display:flex;flex-direction:column;gap:7px;font-size:12px;flex:1;min-width:0;}
+  .pie-legend-row{display:flex;align-items:center;gap:7px;}
+  .pie-legend-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0;}
+  .pie-legend-name{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pie-legend-count{color:var(--text-dim);font-family:'JetBrains Mono',monospace;margin-inline-start:auto;}
+
+  .heatmap-wrap{padding:16px 18px;}
+  .heatmap-note{color:var(--text-dim);font-size:11px;margin-bottom:12px;}
+  .heatmap-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:420px;margin:0 auto;}
+  .heat-cell{
+    aspect-ratio:1;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-size:9.5px;color:var(--text);border:1px solid var(--line);background:#151b24;line-height:1.3;padding:2px;text-align:center;
+  }
+  .heat-cell.empty-cell{visibility:hidden;}
+  .heat-cell .p-name{font-weight:600;font-size:9px;}
+  .heat-cell .p-count{font-family:'JetBrains Mono',monospace;font-size:10.5px;margin-top:1px;}
+  .heat-legend{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:14px;font-size:11px;color:var(--text-dim);}
+  .heat-legend-bar{width:110px;height:8px;border-radius:4px;background:linear-gradient(90deg,#151b24,var(--amber),var(--red));}
+
+  .ai-panel-body{padding:16px 18px;}
+  .ai-btn{
+    background:linear-gradient(135deg,var(--cyan),var(--violet) 130%);color:#051612;border:none;border-radius:10px;
+    padding:10px 18px;font-family:'Vazirmatn',sans-serif;font-weight:700;font-size:12.5px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:7px;box-shadow:0 6px 18px -8px rgba(52,212,200,.5);
+    transition:transform .15s ease,box-shadow .15s ease;
+  }
+  .ai-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 22px -8px rgba(52,212,200,.65);}
+  .ai-btn:disabled{opacity:.6;cursor:default;transform:none;}
+  .ai-btn svg{width:15px;height:15px;flex-shrink:0;}
+  .ai-btn.loading svg{animation:spin 1s linear infinite;}
+
+  .ai-skeleton{margin-top:16px;display:flex;flex-direction:column;gap:8px;}
+  .ai-skeleton .line{height:11px;border-radius:6px;
+    background:linear-gradient(90deg,#1a212c 25%,#232c3a 37%,#1a212c 63%);
+    background-size:400% 100%;animation:shimmer 1.4s ease infinite;}
+  .ai-skeleton .line:nth-child(1){width:92%;}
+  .ai-skeleton .line:nth-child(2){width:78%;}
+  .ai-skeleton .line:nth-child(3){width:85%;}
+  .ai-skeleton .line:nth-child(4){width:60%;}
+
+  .ai-empty{margin-top:14px;color:var(--text-dim);font-size:12.5px;line-height:1.9;
+    border:1px dashed var(--line);border-radius:10px;padding:14px;text-align:center;}
+
+  .ai-result{margin-top:16px;display:flex;flex-direction:column;gap:10px;}
+  .ai-item{
+    background:var(--bg-panel-2);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;font-size:13px;line-height:1.9;color:var(--text);
+    display:flex;gap:10px;align-items:flex-start;animation:fadeUp .35s ease both;
+    transition:border-color .15s ease,transform .15s ease;
+  }
+  .ai-item:hover{border-color:#31415a;transform:translateX(-2px);}
+  .ai-item .idx{
+    flex-shrink:0;width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--cyan),var(--violet));color:#04211f;font-weight:800;
+    font-size:11.5px;font-family:'JetBrains Mono',monospace;
+  }
+  .ai-item .txt{flex:1;white-space:pre-wrap;}
+  .ai-meta{color:var(--text-dim);font-size:11px;margin-top:12px;display:flex;align-items:center;gap:6px;}
+  .ai-meta .chip{background:var(--bg-panel-2);border:1px solid var(--line);border-radius:20px;padding:2px 9px;}
+  .ai-error{
+    color:var(--red);font-size:12.5px;margin-top:14px;background:rgba(255,93,108,.08);
+    border:1px solid rgba(255,93,108,.25);border-radius:10px;padding:10px 12px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>تحلیل لایو صف‌های پشتیبانی</h1>
+    <div class="sub">منبع: ctspanel.rasana.ir — بروزرسانی خودکار</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:14px;">
+    <span id="mockPill" class="mock-pill" style="display:none;">حالت آزمایشی (MOCK)</span>
+    <div class="status"><span id="statusDot" class="dot"></span><span id="statusText">در حال اتصال...</span></div>
+  </div>
+</header>
+
+<main>
+
+  <div class="stat-row">
+    <div class="stat-card alert">
+      <div class="label">مشترکین پشت خط (الان)</div>
+      <div class="value" id="totalWaiting">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">طولانی‌ترین انتظار</div>
+      <div class="value" id="longestWait">—</div>
+    </div>
+    <div class="stat-card calm">
+      <div class="label">تعداد شهرهای فعال</div>
+      <div class="value" id="cityCount">—</div>
+    </div>
+    <div class="stat-card calm">
+      <div class="label">تعداد صف‌های فعال</div>
+      <div class="value" id="queueCount">—</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-head"><h2>مشترکین پشت خط</h2></div>
+      <div class="panel-body">
+        <table>
+          <thead>
+            <tr>
+              <th>شماره</th>
+              <th>شهر</th>
+              <th>سرویس</th>
+              <th>صف</th>
+              <th>مدت انتظار</th>
+            </tr>
+          </thead>
+          <tbody id="callsBody"></tbody>
+        </table>
+        <div id="emptyState" class="empty" style="display:none;">در حال حاضر کسی پشت خط نیست</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel" style="margin-bottom:16px;">
+        <div class="panel-head">
+          <h2>بر اساس شهر</h2>
+          <div class="toggle-group" data-chart="city">
+            <button class="toggle-btn" data-mode="bar">میله</button>
+            <button class="toggle-btn active" data-mode="pie">کیک</button>
+          </div>
+        </div>
+        <div class="bar-list" id="cityChart"></div>
+      </div>
+      <div class="panel" style="margin-bottom:16px;">
+        <div class="panel-head">
+          <h2>بر اساس سرویس</h2>
+          <div class="toggle-group" data-chart="service">
+            <button class="toggle-btn" data-mode="bar">میله</button>
+            <button class="toggle-btn active" data-mode="pie">کیک</button>
+          </div>
+        </div>
+        <div class="bar-list" id="serviceChart"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>بر اساس صف</h2>
+          <div class="toggle-group" data-chart="queue">
+            <button class="toggle-btn" data-mode="bar">میله</button>
+            <button class="toggle-btn active" data-mode="pie">کیک</button>
+          </div>
+        </div>
+        <div class="bar-list" id="queueChart"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:18px;">
+    <div class="panel">
+      <div class="panel-head"><h2>پراکندگی جغرافیایی مشکل (استانی)</h2></div>
+      <div class="heatmap-wrap">
+        <div class="heatmap-note">کارتوگرام گریدی تقریبیه، نه نقشه‌ی جغرافیایی دقیق — فقط برای مقایسه‌ی سریع شدت تماس بین استان‌هاست.</div>
+        <div class="heatmap-grid" id="heatmapGrid"></div>
+        <div class="heat-legend">
+          <span>کم</span><div class="heat-legend-bar"></div><span>زیاد</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>✨ تحلیل با هوش مصنوعی</h2></div>
+      <div class="ai-panel-body">
+        <button class="ai-btn" id="aiAnalyzeBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M3 12h3M18 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+          <span id="aiBtnText">تحلیل وضعیت فعلی صف</span>
+        </button>
+        <div id="aiSkeleton" class="ai-skeleton" style="display:none;">
+          <div class="line"></div><div class="line"></div><div class="line"></div><div class="line"></div>
+        </div>
+        <div id="aiEmpty" class="ai-empty">برای دریافت تحلیل هوشمند لحظه‌ای از وضعیت صف‌ها، دکمه بالا رو بزن.</div>
+        <div id="aiResult" class="ai-result"></div>
+        <div id="aiMeta" class="ai-meta"></div>
+        <div id="aiError" class="ai-error" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  const wsProto = location.protocol === "https:" ? "wss" : "ws";
+  let ws;
+  let lastData = null;
+
+  function connect(){
+    ws = new WebSocket(`${wsProto}://${location.host}`);
+    ws.onopen = () => setStatus(true);
+    ws.onclose = () => { setStatus(false); setTimeout(connect, 2000); };
+    ws.onerror = () => ws.close();
+    ws.onmessage = (ev) => render(JSON.parse(ev.data));
+  }
+
+  function setStatus(ok){
+    document.getElementById('statusDot').className = 'dot' + (ok ? '' : ' off');
+    document.getElementById('statusText').textContent = ok ? 'متصل — زنده' : 'قطع شده، تلاش مجدد...';
+  }
+
+  function fmtWait(sec){
+    if(sec == null) return '—';
+    const h = String(Math.floor(sec/3600)).padStart(2,'0');
+    const m = String(Math.floor((sec%3600)/60)).padStart(2,'0');
+    const s = String(sec%60).padStart(2,'0');
+    return `${h}:${m}:${s}`;
+  }
+  function waitClass(sec){
+    if(sec == null) return '';
+    if(sec > 120) return 'danger';
+    if(sec > 60) return 'warn';
+    return '';
+  }
+
+  const PALETTE = ['#34d4c8','#ff9f43','#ff5d6c','#5fd97a','#a78bfa','#f472b6','#38bdf8','#fbbf24','#94a3b8','#4ade80'];
+  const chartModes = { city: 'pie', service: 'pie', queue: 'pie' };
+  const chartStatKey = { city: 'byCity', service: 'byService', queue: 'byQueue' };
+  const chartContainerId = { city: 'cityChart', service: 'serviceChart', queue: 'queueChart' };
+
+  function renderBars(el, obj){
+    const entries = Object.entries(obj || {}).sort((a,b)=>b[1]-a[1]);
+    const max = entries.length ? entries[0][1] : 1;
+    if(!entries.length){
+      el.innerHTML = '<div class="empty" style="padding:10px 0;">داده‌ای نیست</div>';
+      return;
+    }
+    el.innerHTML = entries.map(([name,count]) => `
+      <div class="bar-row">
+        <div class="top"><span class="name">${name}</span><span class="count">${count}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${(count/max*100).toFixed(0)}%"></div></div>
+      </div>
+    `).join('');
+  }
+
+  function renderPie(el, obj){
+    const entries = Object.entries(obj || {}).sort((a,b)=>b[1]-a[1]);
+    if(!entries.length){
+      el.innerHTML = '<div class="empty" style="padding:10px 0;">داده‌ای نیست</div>';
+      return;
+    }
+    const total = entries.reduce((s,[,v])=>s+v,0) || 1;
+    const cx = 60, cy = 60, r = 55;
+    let angle = -90; // شروع از بالا
+    const slices = entries.map(([name,count], i) => {
+      const frac = count/total;
+      const sweep = frac*360;
+      const x1 = cx + r*Math.cos(angle*Math.PI/180);
+      const y1 = cy + r*Math.sin(angle*Math.PI/180);
+      const end = angle + sweep;
+      const x2 = cx + r*Math.cos(end*Math.PI/180);
+      const y2 = cy + r*Math.sin(end*Math.PI/180);
+      const largeArc = sweep > 180 ? 1 : 0;
+      const color = PALETTE[i % PALETTE.length];
+      const path = entries.length === 1
+        ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}"/>`
+        : `<path d="M${cx},${cy} L${x1.toFixed(2)},${y1.toFixed(2)} A${r},${r} 0 ${largeArc} 1 ${x2.toFixed(2)},${y2.toFixed(2)} Z" fill="${color}"/>`;
+      angle = end;
+      return { path, name, count, color };
+    });
+
+    el.innerHTML = `
+      <div class="pie-wrap">
+        <svg class="pie-svg" width="120" height="120" viewBox="0 0 120 120">
+          ${slices.map(s=>s.path).join('')}
+        </svg>
+        <div class="pie-legend">
+          ${slices.slice(0,8).map(s => `
+            <div class="pie-legend-row">
+              <span class="pie-legend-dot" style="background:${s.color}"></span>
+              <span class="pie-legend-name">${s.name}</span>
+              <span class="pie-legend-count">${s.count}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderChart(kind, stats){
+    const el = document.getElementById(chartContainerId[kind]);
+    const obj = (stats || {})[chartStatKey[kind]];
+    if (chartModes[kind] === 'pie') renderPie(el, obj);
+    else renderBars(el, obj);
+  }
+
+  document.querySelectorAll('.toggle-group').forEach(group => {
+    const kind = group.dataset.chart;
+    group.querySelectorAll('.toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        chartModes[kind] = btn.dataset.mode;
+        group.querySelectorAll('.toggle-btn').forEach(b => b.classList.toggle('active', b === btn));
+        if (lastData) renderChart(kind, lastData.stats);
+      });
+    });
+  });
+
+  // کارتوگرام گریدیِ تقریبی استان‌های ایران (row, col) — فقط برای مقایسه‌ی نسبی، نه نقشه‌ی دقیق
+  const PROVINCE_GRID = {
+    'آذربایجان غربی':[0,0], 'آذربایجان شرقی':[0,1], 'اردبیل':[0,2],
+    'گیلان':[1,1], 'زنجان':[1,2], 'قزوین':[1,3], 'مازندران':[1,4], 'گلستان':[1,5], 'خراسان شمالی':[1,6],
+    'کردستان':[2,0], 'همدان':[2,2], 'البرز':[2,3], 'تهران':[2,4], 'سمنان':[2,5], 'خراسان رضوی':[2,6],
+    'کرمانشاه':[3,0], 'لرستان':[3,1], 'مرکزی':[3,2], 'قم':[3,3], 'خراسان جنوبی':[3,6],
+    'ایلام':[4,0], 'خوزستان':[4,1], 'چهارمحال و بختیاری':[4,2], 'اصفهان':[4,3], 'یزد':[4,4],
+    'بوشهر':[5,1], 'فارس':[5,2], 'کرمان':[5,4], 'سیستان و بلوچستان':[5,6],
+    'هرمزگان':[6,3],
+  };
+
+  function renderHeatmap(byProvince){
+    const el = document.getElementById('heatmapGrid');
+    const data = byProvince || {};
+    const max = Math.max(1, ...Object.values(data));
+    const rows = 7, cols = 7;
+    const cells = [];
+    for (let r=0; r<rows; r++){
+      for (let c=0; c<cols; c++){
+        const provName = Object.keys(PROVINCE_GRID).find(k => PROVINCE_GRID[k][0]===r && PROVINCE_GRID[k][1]===c);
+        if (!provName){ cells.push('<div class="heat-cell empty-cell"></div>'); continue; }
+        const count = data[provName] || 0;
+        const intensity = count / max;
+        const bg = count === 0 ? '#151b24' : `rgba(255,${Math.round(159-100*intensity)},${Math.round(67-60*intensity)},${(0.25+0.65*intensity).toFixed(2)})`;
+        cells.push(`
+          <div class="heat-cell" style="background:${bg};border-color:${count>0?'#7a572b':'var(--line)'}">
+            <span class="p-name">${provName}</span>
+            <span class="p-count">${count}</span>
+          </div>
+        `);
+      }
+    }
+    el.innerHTML = cells.join('');
+  }
+
+  const aiBtn = document.getElementById('aiAnalyzeBtn');
+  const aiBtnText = document.getElementById('aiBtnText');
+  const aiSkeleton = document.getElementById('aiSkeleton');
+  const aiEmpty = document.getElementById('aiEmpty');
+  const aiResultEl = document.getElementById('aiResult');
+  const aiMetaEl = document.getElementById('aiMeta');
+  const aiErrorEl = document.getElementById('aiError');
+
+  // خروجی متنی مدل (شماره‌گذاری‌شده یا با ایموجی) رو به کارت‌های جدا تبدیل می‌کنه
+  function renderAIResult(text){
+    const lines = (text || '').split('\n').map(l => l.trim()).filter(Boolean);
+    aiResultEl.innerHTML = lines.map((line, i) => {
+      const cleaned = line.replace(/^[\d۰-۹]+[\.\)]\s*/, '').replace(/^[-•]\s*/, '');
+      return `
+        <div class="ai-item" style="animation-delay:${i * 40}ms">
+          <span class="idx">${i + 1}</span>
+          <span class="txt">${cleaned}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  aiBtn.addEventListener('click', async () => {
+    if (!lastData) return;
+    aiBtn.disabled = true;
+    aiBtn.classList.add('loading');
+    aiBtnText.textContent = 'در حال تحلیل...';
+    aiErrorEl.style.display = 'none';
+    aiErrorEl.textContent = '';
+    aiResultEl.innerHTML = '';
+    aiMetaEl.innerHTML = '';
+    aiEmpty.style.display = 'none';
+    aiSkeleton.style.display = 'flex';
+    try {
+      const resp = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stats: filterStats(lastData.stats, lastData.calls), calls: filterCalls(lastData.calls) }),
+      });
+      const json = await resp.json();
+      if (!resp.ok) throw new Error(json.error || 'خطای ناشناخته');
+      renderAIResult(json.analysis);
+      aiMetaEl.innerHTML = `<span class="chip">مدل: ${json.model}</span><span class="chip">${new Date(json.generatedAt).toLocaleTimeString('fa-IR')}</span>`;
+    } catch (err) {
+      aiErrorEl.style.display = 'block';
+      aiErrorEl.textContent = '⚠️ ' + err.message;
+      aiEmpty.style.display = 'block';
+    } finally {
+      aiSkeleton.style.display = 'none';
+      aiBtn.disabled = false;
+      aiBtn.classList.remove('loading');
+      aiBtnText.textContent = 'تحلیل وضعیت فعلی صف';
+    }
+  });
+
+  // صف‌هایی که باید از نمایش حذف شوند (9504 = ECO)
+  const HIDDEN_QUEUES = /9504/;
+
+  function filterCalls(rawCalls) {
+    return (rawCalls || []).filter(c => !HIDDEN_QUEUES.test(c.queueName || ''));
+  }
+
+  function filterStats(rawStats, rawCalls) {
+    if (!rawStats) return rawStats;
+    // byQueue رو بدون صف‌های حذف‌شده بازمی‌سازیم
+    const byQueue = {};
+    for (const [k, v] of Object.entries(rawStats.byQueue || {})) {
+      if (!HIDDEN_QUEUES.test(k)) byQueue[k] = v;
+    }
+    // byCity و byService رو بر اساس تماس‌های فیلتر‌شده بازمی‌سازیم
+    const byCity = {}, byService = {}, byProvince = {};
+    const { getProvince } = window._cityMapUtils || {};
+    for (const c of filterCalls(rawCalls)) {
+      if (c.city) byCity[c.city] = (byCity[c.city] || 0) + 1;
+      if (c.service) byService[c.service] = (byService[c.service] || 0) + 1;
+    }
+    // byProvince: نگه‌داریم از سرور چون citySlug دسترسی نداریم — فقط byQueue و totalWaiting اصلاح می‌شن
+    return {
+      ...rawStats,
+      byQueue,
+      byCity: Object.keys(byCity).length ? byCity : rawStats.byCity,
+      byService: Object.keys(byService).length ? byService : rawStats.byService,
+      totalWaiting: filterCalls(rawCalls).length,
+      longestWaitSeconds: filterCalls(rawCalls).reduce((max, c) => Math.max(max, c.waitSeconds || 0), 0),
+    };
+  }
+
+  function render(data){
+    lastData = data;
+    document.getElementById('mockPill').style.display = data.mock ? 'inline-block' : 'none';
+
+    const calls = filterCalls(data.calls);
+    const stats = filterStats(data.stats, data.calls);
+
+    document.getElementById('totalWaiting').textContent = stats.totalWaiting ?? calls.length;
+    document.getElementById('longestWait').textContent = fmtWait(stats.longestWaitSeconds);
+    document.getElementById('cityCount').textContent = Object.keys(stats.byCity || {}).length;
+    document.getElementById('queueCount').textContent = Object.keys(stats.byQueue || {}).length;
+
+    const tbody = document.getElementById('callsBody');
+    const emptyState = document.getElementById('emptyState');
+    if(!calls.length){
+      tbody.innerHTML = '';
+      emptyState.style.display = 'block';
+    } else {
+      emptyState.style.display = 'none';
+      tbody.innerHTML = calls
+        .sort((a,b)=>(b.waitSeconds||0)-(a.waitSeconds||0))
+        .map(c => `
+          <tr>
+            <td class="phone">${c.number || '—'}</td>
+            <td><span class="badge">${c.city || '—'}</span></td>
+            <td>${c.service || '—'}</td>
+            <td>${c.queueName || '—'}</td>
+            <td class="wait ${waitClass(c.waitSeconds)}">${c.waitDisplay || fmtWait(c.waitSeconds)}</td>
+          </tr>
+        `).join('');
+    }
+
+    renderChart('city', stats);
+    renderChart('service', stats);
+    renderChart('queue', stats);
+    renderHeatmap(stats.byProvince);
+  }
+
+  connect();
+</script>
+
+</body>
+</html>
